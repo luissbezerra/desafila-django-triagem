@@ -1,0 +1,265 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafila | Triagem</title>
+    <link rel="stylesheet" href="{% static 'triagem/triagem.css' %}">
+</head>
+<body>
+
+    <main class="triage-page">
+
+        <header class="triage-page-header">
+            <a href="{% url 'tela_triagem' %}" class="back-home-button">
+                Voltar
+            </a>
+
+            <p class="eyebrow">Desafila | Saúde na Palma da Mão</p>
+
+            <h1>Triagem de Saúde</h1>
+
+            <p>
+                Selecione a categoria que melhor corresponde aos sintomas
+                que você está sentindo.
+            </p>
+        </header>
+
+        {% if erro %}
+            <div class="triage-error" role="alert">
+                {{ erro }}
+            </div>
+        {% endif %}
+
+        {% if not categoria_selecionada %}
+
+            <form method="POST" class="triage-form">
+                {% csrf_token %}
+
+                <fieldset class="triage-question">
+                    <legend>Qual categoria corresponde aos seus sintomas?</legend>
+
+                    <div class="triage-categorias">
+
+                        {% for categoria in categorias %}
+
+                            <label class="triage-option triage-option--check">
+                                <input
+                                    type="radio"
+                                    name="categoria"
+                                    value="{{ categoria.id }}"
+                                    required
+                                >
+                                <span>{{ categoria.nome }}</span>
+                            </label>
+
+                        {% empty %}
+
+                            <p>Nenhuma categoria cadastrada.</p>
+
+                        {% endfor %}
+
+                    </div>
+                </fieldset>
+
+                {% if categorias %}
+                    <button type="submit" class="triage-submit">
+                        Continuar
+                    </button>
+                {% endif %}
+
+            </form>
+
+        {% else %}
+
+            <section>
+
+                <p class="eyebrow">Questionário de sintomas</p>
+
+                <h2>{{ categoria_selecionada.nome }}</h2>
+
+                {% if triagem_registrada %}
+
+                    <div class="triage-success">
+                        <h2>Pré-triagem registrada com sucesso!</h2>
+
+                        <p>Suas respostas foram armazenadas no sistema.</p>
+
+                        <p>Status: Pré-triagem registrada.</p>
+
+                        <a href="{% url 'tela_triagem' %}" class="triage-link">
+                            Iniciar nova triagem
+                        </a>
+                    </div>
+
+                {% else %}
+
+                    <p>
+                        Responda às perguntas abaixo para registrar suas informações.
+                    </p>
+
+                    <form method="POST" class="triage-form">
+
+                        {% csrf_token %}
+
+                        <input
+                            type="hidden"
+                            name="categoria"
+                            value="{{ categoria_selecionada.id }}"
+                        >
+
+                        {% for pergunta in perguntas %}
+
+                            <fieldset class="triage-question">
+
+                                <legend>
+                                    {{ forloop.counter }}. {{ pergunta.texto }}
+                                </legend>
+
+                                {% if pergunta.tipo_resposta == "sim_nao" %}
+
+                                    <label class="triage-option">
+                                        <input
+                                            type="radio"
+                                            name="resposta_{{ pergunta.id }}"
+                                            value="Sim"
+                                            required
+                                        >
+                                        <span>Sim</span>
+                                    </label>
+
+                                    <label class="triage-option">
+                                        <input
+                                            type="radio"
+                                            name="resposta_{{ pergunta.id }}"
+                                            value="Não"
+                                            required
+                                        >
+                                        <span>Não</span>
+                                    </label>
+
+                                {% elif pergunta.tipo_resposta == "texto" %}
+
+                                    <label class="triage-option triage-option--texto">
+                                        <textarea
+                                            name="resposta_{{ pergunta.id }}"
+                                            rows="3"
+                                            required
+                                            placeholder="Digite sua resposta..."
+                                        ></textarea>
+                                    </label>
+
+                                {% endif %}
+
+                            </fieldset>
+
+                        {% empty %}
+
+                            <p>
+                                Não existem perguntas cadastradas para esta categoria.
+                            </p>
+
+                        {% endfor %}
+
+                        <fieldset class="triage-question">
+
+                            <legend>Intensidade dos sintomas</legend>
+
+                            <label for="intensidade">
+                                Em uma escala de 0 a 10, qual é a intensidade
+                                dos sintomas?
+                            </label>
+
+                            <input
+                                type="number"
+                                id="intensidade"
+                                name="intensidade"
+                                min="0"
+                                max="10"
+                                placeholder="Exemplo: 5"
+                            >
+
+                        </fieldset>
+
+                        <fieldset class="triage-question">
+
+                            <legend>Duração dos sintomas</legend>
+
+                            <label for="duracao_dias">
+                                Há quantos dias você apresenta os sintomas?
+                            </label>
+
+                            <input
+                                type="number"
+                                id="duracao_dias"
+                                name="duracao_dias"
+                                min="0"
+                                placeholder="Exemplo: 2"
+                            >
+
+                        </fieldset>
+
+                        <fieldset class="triage-question">
+
+                            <legend>Informações adicionais</legend>
+
+                            <label for="relato_livre">
+                                Deseja acrescentar alguma informação sobre
+                                seus sintomas?
+                            </label>
+
+                            <textarea
+                                id="relato_livre"
+                                name="relato_livre"
+                                rows="4"
+                                maxlength="500"
+                                placeholder="Descreva outros detalhes, se desejar."
+                            ></textarea>
+
+                        </fieldset>
+
+                        {% if perguntas %}
+
+                            <button
+                                type="submit"
+                                name="registrar"
+                                value="1"
+                                class="triage-submit"
+                            >
+                                Registrar pré-triagem
+                            </button>
+
+                        {% endif %}
+
+                    </form>
+
+                    <p style="margin-top: 1.5rem;">
+                        <a href="{% url 'tela_triagem' %}">
+                            Voltar às categorias
+                        </a>
+                    </p>
+
+                {% endif %}
+
+            </section>
+
+        {% endif %}
+
+        <aside class="triage-warning">
+
+            <strong>Importante</strong>
+
+            <p>
+                Este questionário não constitui diagnóstico médico e não
+                substitui a avaliação de um profissional de saúde.
+                Em caso de emergência, procure atendimento imediatamente.
+            </p>
+
+        </aside>
+
+    </main>
+
+</body>
+</html>
